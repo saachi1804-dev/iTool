@@ -132,7 +132,7 @@ let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(build,250)});
   })();
   </script>
   <!-- Frieze Character Grid Scrollytelling Section -->
-  <section style="position: relative; height: 300vh; background-color: transparent; margin-top: 160px;">
+  <section style="position: relative; height: 200vh; background-color: transparent; margin-top: 160px;">
 
     <!-- Sticky Background Grid Container -->
     <div style="
@@ -161,34 +161,7 @@ let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(build,250)});
     </div>
 
     <!-- Scrolling Text Overlays (Positioned absolutely to align perfectly over the sticky container) -->
-    <div style="position: absolute; top: 0; left: 0; width: 100%; height: 300vh; z-index: 10; pointer-events: none;">
-      <!-- Step 1 -->
-      <div style="
-        height: 100vh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        pointer-events: auto;
-      ">
-        <div style="
-          background: rgba(255, 255, 255, 0.92);
-          backdrop-filter: blur(8px);
-          -webkit-backdrop-filter: blur(8px);
-          padding: 24px 32px;
-          border-radius: 12px;
-          max-width: 420px;
-          box-shadow: 0 10px 30px rgba(0,0,0,0.08);
-          border: 1px solid rgba(0,0,0,0.06);
-        ">
-          <p
-            style="margin: 0; font-size: 17px; line-height: 1.6; color: #222; font-family: 'Bricolage Grotesque', sans-serif;">
-            <span lang="hi" style="font-family: 'Noto Sans Devanagari', 'Bricolage Grotesque', sans-serif; font-size: 21px; line-height: 1.6;">कोस-कोस पर बदले पानी, चार कोस पर बानी।</span><br>
-            <em>Kos-kos par badle paani, chaar kos par baani.</em><br><br>
-            An old Indian saying goes: the water changes every few miles, and the language changes every four.
-          </p>
-        </div>
-      </div>
-
+    <div style="position: absolute; top: 0; left: 0; width: 100%; height: 200vh; z-index: 10; pointer-events: none;">
       <!-- Step 2 -->
       <div style="
         height: 100vh;
@@ -1104,7 +1077,7 @@ let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(build,250)});
     <h2 style="font-family:'Bricolage Grotesque',sans-serif;font-size:1.6rem;font-weight:600;line-height:1.25;color:#111;margin:0 0 16px 0;margin-top:0;">From languages on a map to languages we share</h2>
     <p><span lang="hi" style="font-family: 'Noto Sans Devanagari', 'Bricolage Grotesque', sans-serif;">कोस-कोस पर बदले पानी, चार कोस पर बानी</span></p>
     <p>While the saying most definitely captures diversity, the article would like to reiterate that a change in
-      dialect/language does not necessarily mean the absence of a shared one.</p>
+      language/dialect does not necessarily mean the absence of a shared one.</p>
     <p>The Eighth Schedule provides an important framework for understanding constitutional recognition of languages
       in India. While the distinction between Scheduled and Non-Scheduled Languages reflects their status within this
       particular constitutional framework, not their cultural significance or the legitimacy of the communities that
@@ -1275,42 +1248,6 @@ let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(build,250)});
       render();
     })();
   </script>
-
-  <footer class="methodology-footer">
-    <div class="methodology-footer__content">
-      <div class="methodology-footer__copy">
-        <p><strong>About the data &amp; methodology</strong><br>
-          This project uses language data from the 2011 Census of India, documenting the linguistic diversity across
-          the country. The data was processed to explore the likelihood of encountering someone who shares a common
-          language while travelling between different parts of India.
-        </p>
-
-        <p>Language distributions across geographical regions were analysed to identify patterns of linguistic overlap.
-          These form the basis of the tool's probability calculations, allowing users to explore how the likelihood of
-          sharing a language changes across locations.</p>
-
-        <p>The interactive tool, iTool, translates census data into an exploratory experience through interactive
-          visualisations and geographical exploration. The project draws inspiration from the Indian saying,
-          "Kos-kos par badle paani, chaar kos par baani" - a reminder of how language and culture shift across
-          distances.</p>
-
-        <p><strong>Data source</strong><br>
-          Census of India, 2011 — Language Data.</p>
-
-        <p><strong>Tools &amp; technologies</strong><br>
-          Microsoft Excel (data processing), Observable (data exploration and visualisation), Antigravity and VS Code
-          (development), GitHub Pages (hosting).<br>
-          Concept, research &amp; design: Saachi Shah.</p>
-      </div>
-
-      <a class="methodology-footer__link"
-        href="https://drive.google.com/file/d/1Rzz5wfTj2yEp6Bqe1xBZJMoIdZB2Xt-l/view?usp=drive_link"
-        target="_blank" rel="noopener noreferrer">
-        The Process in Detail (Analysis, Narrative, Tool Algorithm)
-        <span aria-hidden="true">↗</span>
-      </a>
-    </div>
-  </footer>
 </body>
 
 </html>
