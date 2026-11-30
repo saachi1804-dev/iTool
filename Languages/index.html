@@ -1395,6 +1395,138 @@ const BILINGUAL_DATA = [{"n":"ASSAMESE","s":true,"mt":15311351,"sp":23620736,"mt
 
   <div id="communication-tool"></div>
 
+  <!-- ===== Methodology & Notes ===== -->
+  <style>
+    #notes{color:#3a3a37;font-family:'Bricolage Grotesque',-apple-system,BlinkMacSystemFont,sans-serif;padding:96px 24px 120px;margin-top:120px;border-top:1px solid #e7e7e3}
+    #notes .notes-in{max-width:1040px;margin:0 auto;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:56px;align-items:start}
+    #notes .notes-side{position:sticky;top:32px}
+    #notes h2{font-size:clamp(2rem,3.8vw,2.75rem);font-weight:600;letter-spacing:-.02em;line-height:1.05;color:#111;margin:0 0 16px}
+    #notes h2 em{font-family:'Playfair Display',serif;font-style:italic;font-weight:400;letter-spacing:0}
+    #notes .notes-lede{font-size:15px;line-height:1.6;color:#6b7280;margin:0 0 24px}
+    #notes .process{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:#fff;background:#111;text-decoration:none;padding:10px 18px;border-radius:999px;transition:background .2s}
+    #notes .process:hover{background:#E65855}
+    #notes .process span{transition:transform .2s}
+    #notes .process:hover span{transform:translate(2px,-2px)}
+    #notes .list{counter-reset:note}
+    #notes details{border-top:1px solid #e1dfd9;counter-increment:note}
+    #notes details:last-of-type{border-bottom:1px solid #e1dfd9}
+    #notes summary{list-style:none;display:grid;grid-template-columns:44px 1fr 24px;align-items:baseline;padding:22px 0;cursor:pointer;font-size:clamp(1.05rem,1.7vw,1.2rem);font-weight:600;color:#111}
+    #notes summary::-webkit-details-marker{display:none}
+    #notes summary::before{content:counter(note, decimal-leading-zero);font-size:12.5px;font-weight:600;color:#9a978f;font-variant-numeric:tabular-nums}
+    #notes summary::after{content:"";justify-self:end;align-self:center;width:12px;height:12px;background:
+      linear-gradient(#E65855,#E65855) center/12px 2px no-repeat, linear-gradient(#E65855,#E65855) center/2px 12px no-repeat;transition:transform .25s}
+    #notes details[open] summary::after{transform:rotate(45deg)}
+    #notes summary:hover{color:#E65855}
+    #notes summary:focus-visible{outline:2px solid #111;outline-offset:4px}
+    #notes .body{padding:0 24px 26px 44px;font-size:15.5px;line-height:1.7}
+    #notes .body p{margin:0 0 12px}
+    #notes .body ul{margin:0 0 12px;padding-left:18px}
+    #notes .body li{margin-bottom:6px}
+    #notes .body a{color:#111;text-underline-offset:3px}
+    #notes code{font-size:13.5px;background:#f4f3ef;padding:1px 6px;border-radius:4px}
+    @media (max-width:820px){
+      #notes .notes-in{grid-template-columns:1fr;gap:32px}
+      #notes .notes-side{position:static}
+      #notes .body{padding-left:0;padding-right:0}
+    }
+  </style>
+  <section id="notes" aria-labelledby="notes-title">
+    <div class="notes-in">
+      <div class="notes-side">
+        <h2 id="notes-title">Methodology <em>&amp;</em> notes</h2>
+        <p class="notes-lede">Where the numbers come from, how the charts and the tool use them, and what they can’t tell you.</p>
+        <a class="process" href="https://drive.google.com/file/d/1Rzz5wfTj2yEp6Bqe1xBZJMoIdZB2Xt-l/view" target="_blank" rel="noopener">See the design process <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="list">
+
+      <details>
+        <summary>Scope</summary>
+        <div class="body">
+          <p>Everything here uses the Census of India 2011, the most recent Census with published language data. It covers
+            the 35 states and union territories as they stood in 2011, so Andhra Pradesh includes present-day Telangana,
+            and Jammu &amp; Kashmir includes Ladakh.</p>
+          <p>Two kinds of figures are used: people’s <b>mother tongue</b>, and every language people reported speaking as
+            a first, second or third language.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Data sources</summary>
+        <div class="body">
+          <ul>
+            <li><b>C-16, Population by mother tongue</b> (state level). Only the 121 language rows and the “Others” row
+              are used, with the total-persons column. The mother tongues grouped under each language come from the same
+              table.</li>
+            <li><b>C-17, Population by bilingualism and trilingualism</b> (state level): people speaking each language
+              as a mother tongue, or as a first or second subsidiary language. These three counts are added together for
+              each language.</li>
+            <li>The Census’s general note on mother tongues, for the figures on raw returns (19,569), rationalised
+              mother tongues (1,369) and unclassified names (1,474).</li>
+            <li>The Eighth Schedule of the Constitution, for the list of 22 Scheduled Languages.</li>
+          </ul>
+          <p>The tables are available from the <a href="https://censusindia.gov.in/nada/index.php/catalog" target="_blank"
+              rel="noopener">Census Digital Library</a>.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>How the charts were made</summary>
+        <div class="body">
+          <ul>
+            <li><b>State cartogram:</b> each state is a treemap of its mother tongues. Shares are softened (raised to the
+              power 0.65) so small languages stay visible.</li>
+            <li><b>Scheduled and Non-Scheduled clusters:</b> each square’s area is the number of people across India with
+              that mother tongue. “Others” is left out, as it is not a language.</li>
+            <li><b>Statewise chart:</b> each state’s people by mother tongue, split into Scheduled and Non-Scheduled.
+              “Others” is left out.</li>
+            <li><b>Circle pack:</b> the largest languages are scaled down (by a square root) so the smallest stay
+              visible; the split inside each language is exact.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary>How the odds are calculated</summary>
+        <div class="body">
+          <p>For each language you pick, the tool divides the number of people in the state who speak it (as a first,
+            second or third language) by the state’s population.</p>
+          <p>Many people speak more than one language, so these shares overlap. The headline figure combines them as
+            <code>1 − (1 − share₁)(1 − share₂)(1 − share₃)</code>, which assumes your languages are spoken independently
+            of each other. The range shown is the lowest possible value (the largest single share) and the highest
+            (the shares added together, up to 100%).</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Known limitations</summary>
+        <div class="body">
+          <ul>
+            <li>The data is from 2011. Migration and schooling since then will have changed the picture.</li>
+            <li>Answers are self-reported. The Census records the languages people say they know, not how well they speak
+              them, and records at most three per person.</li>
+            <li>State figures hide differences between districts, cities and villages.</li>
+            <li>Mother tongues in “Others” are counted but not named, so they cannot be shown individually.</li>
+            <li>Haryana and Himachal Pradesh were added from their separate C-17 tables, using the same method.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary>A note on terms</summary>
+        <div class="body">
+          <p><b>Mother tongue</b> is the language a person spoke in childhood, as reported to the Census. The Census then
+            groups mother tongues under <b>languages</b>. This grouping is administrative: many mother tongues grouped
+            under a language, such as Bhojpuri under Hindi, are considered languages in their own right by their
+            speakers. This piece avoids calling them dialects.</p>
+          <p><b>Scheduled</b> means listed in the Eighth Schedule of the Constitution. It says nothing about a language’s
+            size, age or worth.</p>
+        </div>
+      </details>
+      </div>
+    </div>
+  </section>
+  <!-- ===== end Methodology & Notes ===== -->
+
   <script>
     const LANGUAGE_COLORS = {
       "HINDI": "#E65855", "BENGALI": "#D2437A", "MARATHI": "#C4A524",
