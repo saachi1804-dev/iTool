@@ -900,7 +900,7 @@ let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(build,250)});
         }
 
         const processedData = data
-          .filter(d => d.Language.trim().toUpperCase() !== "ENGLISH")
+          .filter(d => d.Language.trim().toUpperCase() !== "OTHERS")   // "Others" is not a language, so it is neither Scheduled nor Non-Scheduled
           .map(d => ({
             State: prettyState(d.State),
             Language: d.Language.trim().toUpperCase(),
@@ -946,11 +946,11 @@ let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(build,250)});
           const hint = document.getElementById("chart-hint");
           if (hint) {
             if (currentFilter === "Official") {
-              hint.textContent = "Showing Scheduled languages ranked by total speakers with speaker counts.";
+              hint.textContent = "Showing Scheduled languages ranked by mother-tongue population.";
             } else if (currentFilter === "Non-Official") {
-              hint.textContent = "Showing Non-Scheduled languages ranked by total speakers with speaker counts.";
+              hint.textContent = "Showing Non-Scheduled languages ranked by mother-tongue population.";
             } else {
-              hint.textContent = "Showing all languages (normalized barcode view). Click Scheduled or Non-Scheduled to view speaker counts.";
+              hint.textContent = "Showing all languages (normalized barcode view). Click Scheduled or Non-Scheduled to see the number of people.";
             }
           }
         }
@@ -986,7 +986,7 @@ let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(build,250)});
               insetTop: 1.5,
               insetBottom: 1.5,
               tip: true,
-              title: d => `${d.State}\nLanguage: ${d.Language}\nSpeakers: ${d.TotalPersons.toLocaleString()} (${d.OfficialStatus})`
+              title: d => `${d.State}\nLanguage: ${d.Language}\nMother tongue of ${d.TotalPersons.toLocaleString("en-IN")} people (${d.OfficialStatus})`
             })
           ];
 
@@ -1020,7 +1020,7 @@ let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(build,250)});
             x: isFiltered
               ? {
                 axis: "bottom",
-                label: "Speakers →",
+                label: "People (mother tongue) →",
                 labelAnchor: "right",
                 tickFormat: d => d >= 1e6 ? `${(d / 1e6).toFixed(0)}M` : d >= 1e3 ? `${(d / 1e3).toFixed(0)}K` : d,
                 grid: true
@@ -1071,6 +1071,280 @@ let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(build,250)});
 
     initChart();
   </script>
+
+
+  <!-- ===== Bilingualism, mother tongues and "Others" ===== -->
+  <style>
+#bilingual{--red:#E65855;--red-soft:#F4B3B1;--lime:#C5EA4B;--lime-soft:#E6F5B4;--grey:#B0B7BD;--grey-soft:#E3E6E8;--ink:#111827;--muted:#6b7280;--line:rgba(0,0,0,.08)}
+  #bilingual .prose{max-width:700px;margin:0 auto;padding:0 56px;font-size:17px;line-height:1.7;box-sizing:border-box}
+  #bilingual .prose h2{font-size:1.6rem;font-weight:600;line-height:1.25;color:var(--ink);margin:0 0 16px}
+  #bilingual .prose p{margin:0 0 1em}
+  #bilingual .bridge{margin-top:120px}
+  #bilingual /* interactive: circle pack */
+  #tongues{max-width:1120px;margin:56px auto 120px;padding:0 32px;box-sizing:border-box}
+  #bilingual .t-title{font-size:1.25rem;font-weight:600;color:#333;margin:0 0 4px}
+  #bilingual .t-sub{font-size:13.5px;color:var(--muted);margin:0 0 16px}
+  #bilingual .t-controls{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:12px;font-size:13px;color:#555}
+  #bilingual .seg{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+  #bilingual .seg button{font:inherit;font-size:12.5px;font-weight:600;padding:5px 13px;border-radius:20px;border:1.5px solid #cbd5e1;background:transparent;color:#475569;cursor:pointer;transition:all .15s}
+  #bilingual .seg button.on{background:#222;border-color:#222;color:#fff}
+  #bilingual .legend2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 32px;margin:4px 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;font-size:12.5px;color:#444}
+  #bilingual .lg-col{display:flex;flex-direction:column;gap:6px}
+  #bilingual .lg-h{font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  #bilingual .lg-i{display:flex;align-items:center;gap:8px;line-height:1.3}
+  #bilingual .lg-i svg{flex:none}
+  #bilingual .lg-only{font-style:normal;color:var(--muted)}
+@media (max-width:640px){
+  #bilingual .legend2{grid-template-columns:1fr}
+  }
+  #bilingual .lg-note{color:var(--muted)}
+  #bilingual .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:#555;margin-bottom:8px}
+  #bilingual .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+  #bilingual .t-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:36px;align-items:start}
+  #bilingual .stage{position:relative}
+  #bilingual .stage svg{display:block;width:100%;height:auto;cursor:pointer;touch-action:manipulation}
+  #bilingual .stage svg text{pointer-events:none;font-family:'Bricolage Grotesque',sans-serif}
+  #bilingual .crumb{position:absolute;left:0;top:0;font-size:12.5px;color:#555;background:rgba(255,255,255,.9);padding:4px 10px;border-radius:20px;border:1px solid var(--line);cursor:pointer;display:none;font:inherit;font-size:12.5px}
+  #bilingual .panel{position:sticky;top:24px;border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.05);background:#fff;min-height:200px}
+  #bilingual .panel h3{margin:0;font-size:24px;font-weight:700;line-height:1.15}
+  #bilingual .panel .tag{display:inline-block;margin:8px 0 12px;font-size:11.5px;font-weight:600;padding:2px 10px;border-radius:20px}
+  #bilingual .panel .facts{font-size:14px;line-height:1.55;color:#333;margin:0 0 12px}
+  #bilingual .panel .facts b{color:var(--ink)}
+  #bilingual .split{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:4px 0 14px;background:#f1f1ee}
+  #bilingual .split span{height:100%}
+  #bilingual .panel .hint{font-size:12px;color:var(--muted);margin:10px 0 0}
+  #bilingual .t-source{font-size:12px;color:var(--muted);margin-top:18px;line-height:1.5}
+@media (max-width:820px){
+  #bilingual .t-grid{grid-template-columns:1fr;gap:20px}
+  #bilingual .panel{position:static}
+  #bilingual .prose{padding:0 20px}
+  #bilingual #tongues{padding:0 16px}
+  }
+  </style>
+  <div id="bilingual">
+<section class="prose bridge">
+  <p>The statewise chart sorts India’s languages into two boxes: on the list, or off it. But a language in the Census
+    is rarely one thing. Each name holds many mother tongues, and many people live in more than one language.</p>
+
+  <h2>More than one tongue</h2>
+  <p>The 2011 Census did not stop at the mother tongue. It also asked people which other languages they know, and
+    recorded up to two more. The Census calls this <b>bilingualism</b> and <b>trilingualism</b>, and the answers show
+    how many Indians move between languages every day.</p>
+  <p>The same tables also show what a language name can hide. The Census groups mother tongues under each of its 121
+    languages: under <b>Hindi</b> alone sit 56 named mother tongues, from Bhojpuri to Haryanvi. And some mother tongues fit under no
+    language at all. The Census places them in a category called <b>“Others”</b>: 373 classified mother tongues spoken
+    by fewer than 10,000 people each, and 1,474 unclassified mother tongues that were not grouped under any language.
+    About <b>18.8 lakh people</b> reported a mother tongue that ends up here.</p>
+  <p>Tap a language below to look inside it. Then switch to <i>Everyone who speaks it</i> to see how far each one travels beyond the people who grew up with it.</p>
+</section>
+
+<section id="tongues" aria-label="Languages as circles holding their mother tongues">
+  <p class="t-title">Mother tongues grouped under each language</p>
+  <p class="t-sub">Census of India 2011</p>
+
+  <div class="t-controls">
+    <span class="seg" role="group" aria-label="Size circles by">Size by:
+      <button type="button" data-v="mt" class="on">Mother tongue</button>
+      <button type="button" data-v="sp">Everyone who speaks it</button>
+    </span>
+  </div>
+  <div class="legend">
+    <span><i style="background:#E65855"></i>Scheduled</span>
+    <span><i style="background:#C5EA4B"></i>Non-Scheduled</span>
+    <span><i style="background:#B0B7BD"></i>Not named (“Others”)</span>
+    <span id="lg-learned" style="display:none"><i style="background:#F4B3B1"></i><i style="background:#E6F5B4;margin-left:-4px"></i>Learned as 2nd or 3rd language</span>
+    <span class="lg-note">Big circle = language, dots = mother tongues grouped under it</span>
+  </div>
+
+  <div class="t-grid">
+    <div class="stage" id="stage"><button type="button" class="crumb" id="crumb">← Back</button></div>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+  <p class="t-source">Source: Census of India 2011, tables C-16 (mother tongue) and C-17 (bilingualism and trilingualism).
+    Circles for the largest languages are scaled down so the smallest stay visible; the split inside each language is
+    exact. Second and third language figures are not recorded for “Others”.</p>
+</section>
+
+<section class="prose" style="margin-bottom:160px">
+  <p>So a language name on a map, or on a constitutional list, is a meeting point rather than a border. People
+    carry several tongues, and they pick up others along the way. That is what makes the next question worth asking.</p>
+</section>
+  </div>
+  <script>
+const BILINGUAL_DATA = [{"n":"ASSAMESE","s":true,"mt":15311351,"sp":23620736,"mts":[["Assamese",14816414],["Others (not named)",494937]]},{"n":"BENGALI","s":true,"mt":97237669,"sp":107472142,"mts":[["Bengali",96177835],["Rajbangsi",475861],["Others (not named)",283900],["Chakma",228281],["Haijong/Hajong",71792]]},{"n":"BODO","s":true,"mt":1482929,"sp":1560644,"mts":[["Bodo/Boro",1454547],["Kachari",15984],["Mech/Mechhia",11546],["Others (not named)",852]]},{"n":"DOGRI","s":true,"mt":2596767,"sp":2763984,"mts":[["Dogri",2596763],["Others (not named)",4]]},{"n":"GUJARATI","s":true,"mt":55492554,"sp":60289309,"mts":[["Gujarati",55036204],["Saurashtra/Saurashtri",247702],["Others (not named)",162895],["Pattani",16510],["Gujrao/Gujrau",15431],["Ponchi",13812]]},{"n":"HINDI","s":true,"mt":528347193,"sp":691563970,"mts":[["Hindi",322230097],["Bhojpuri",50579447],["Rajasthani",25806344],["Others (not named)",16711170],["Chhattisgarhi",16245190],["Magadhi/Magahi",12706825],["Haryanvi",9806519],["Khortha/Khotta",8038735],["Marwari",7831749],["Bundeli/Bundel khandi",5626356],["Malvi",5212617],["Sadan/Sadri",4345677],["Mewari",4212262],["Awadhi",3850906],["Lamani/Lambadi",3276548],["Pahari",3253889],["Hara/Harauti",2944356],["Bagheli/Baghel Khandi",2679129],["Garhwali",2482089],["Nimadi",2309265],["Surjapuri",2256228],["Kumauni",2081057],["Surgujia",1738256],["Banjari",1581271],["Brajbhasha",1556314],["Dhundhari",1476446],["Gojri/Gujjari/Gujar",1227901],["Kangri",1117342],["Mewati",856643],["Nagpuria",763014],["Mandeali",622590],["Pawari/Powari",325772],["Kurmali Thar",311175],["Panch Pargania",244914],["Bagri Rajasthani",234227],["Sondwari",229788],["Kulvi",196295],["Bharmauri/Gaddi",181069],["Sugali",170987],["Lodhi",139180],["Jaunpuri/Jaunsari",136779],["Chambeali/Chamrali",125746],["Sirmauri",107401],["Bhadrawahi",98806],["Laria",89876],["Churahi",75552],["Khari Boli",50195],["Handuri",47803],["Palmuha",23579],["Bhagoria",20924],["Gawari",19062],["Pangwali",18668],["Padari",17279],["Baghati/Baghati Pahari",15835],["Pando/Pandwani",15595],["Puran/Puran Bhasha",12375],["Bishnoi",12079]]},{"n":"KANNADA","s":true,"mt":43706512,"sp":58750799,"mts":[["Kannada",43506272],["Badaga",133550],["Others (not named)",30244],["Kuruba/Kurumba",24189],["Prakritha/Prakritha Bhasha",12257]]},{"n":"KASHMIRI","s":true,"mt":6797587,"sp":6994823,"mts":[["Kashmiri",6554369],["Siraji",124896],["Others (not named)",52974],["Kishtwari",39748],["Dardi",25600]]},{"n":"KONKANI","s":true,"mt":2256502,"sp":2581981,"mts":[["Konkani",2146906],["Gorboli/Goru/Gorwani",50259],["Malwani",23617],["Kudubi/Kudumbi",17209],["Nawait",13123],["Others (not named)",5388]]},{"n":"MAITHILI","s":true,"mt":13583464,"sp":14284294,"mts":[["Maithili",13353347],["Thati",165420],["Tharu",53575],["Purbi Maithili",11116],["Others (not named)",6]]},{"n":"MALAYALAM","s":true,"mt":34838819,"sp":35639342,"mts":[["Malayalam",34776533],["Yerava",26563],["Pania",22808],["Others (not named)",12915]]},{"n":"MANIPURI","s":true,"mt":1761079,"sp":2247126,"mts":[["Manipuri",1760913],["Others (not named)",166]]},{"n":"MARATHI","s":true,"mt":83026680,"sp":99058786,"mts":[["Marathi",82801140],["Others (not named)",157852],["Are",53879],["Koli",13809]]},{"n":"NEPALI","s":true,"mt":2926168,"sp":3436614,"mts":[["Nepali",2925796],["Others (not named)",372]]},{"n":"ODIA","s":true,"mt":37521324,"sp":42589333,"mts":[["Odia",34059266],["Sambalpuri",2630381],["Bhatri",334258],["Desia",227313],["Proja (Ori)",156354],["Bhumijali",34651],["Others (not named)",34006],["Bhuiya/Bhuyan[Ori]",32126],["Relli",12969]]},{"n":"PUNJABI","s":true,"mt":33124726,"sp":36081753,"mts":[["Punjabi",31144095],["Bagri",1656588],["Bilaspuri Kahluri",295805],["Bhateali",23970],["Others (not named)",4268]]},{"n":"SANSKRIT","s":true,"mt":24821,"sp":3122823,"mts":[["Sanskrit",24709],["Others (not named)",112]]},{"n":"SANTALI","s":true,"mt":7368192,"sp":7723303,"mts":[["Santali",6973345],["Karmali",358579],["Mahili",26399],["Others (not named)",9869]]},{"n":"SINDHI","s":true,"mt":2772264,"sp":3102032,"mts":[["Sindhi",1679246],["Kachchhi",1030602],["Others (not named)",40007],["Bhatia",22409]]},{"n":"TAMIL","s":true,"mt":69026881,"sp":76595866,"mts":[["Tamil",68888839],["Yerukala/Yerukula",58065],["Others (not named)",31816],["Kaikadi",25870],["Irula/Irular Mozhi",11870],["Korava",10421]]},{"n":"TELUGU","s":true,"mt":81127740,"sp":94501603,"mts":[["Telugu",80912459],["Vadari",198020],["Others (not named)",17261]]},{"n":"URDU","s":true,"mt":50772631,"sp":63239445,"mts":[["Urdu",50725762],["Others (not named)",24063],["Bhansari",22806]]},{"n":"ADI","s":false,"mt":248834,"sp":251589,"mts":[["Adi",110307],["Talgalo",69256],["Adi Gallong/Gallong",29246],["Others (not named)",26681],["Adi Miniyong/Miniyong",13344]]},{"n":"AFGHANI/KABULI/PASHTO","s":false,"mt":21677,"sp":22870,"mts":[["Afghani/Kabuli/Pashto",21433],["Others (not named)",244]]},{"n":"ANAL","s":false,"mt":27217,"sp":27750,"mts":[["Anal",24301],["Others (not named)",2916]]},{"n":"ANGAMI","s":false,"mt":152796,"sp":180683,"mts":[["Others (not named)",112075],["Angami",40721]]},{"n":"AO","s":false,"mt":260008,"sp":269793,"mts":[["Ao",119549],["Chungli",70782],["Mongsen",69094],["Others (not named)",583]]},{"n":"ARABIC/ARBI","s":false,"mt":54947,"sp":2334302,"mts":[["Arabic/Arbi",54871],["Others (not named)",76]]},{"n":"BALTI","s":false,"mt":13774,"sp":15868,"mts":[["Balti",13654],["Others (not named)",120]]},{"n":"BHILI/BHILODI","s":false,"mt":10413637,"sp":10574574,"mts":[["Wagdi",3393991],["Bhili/Bhilodi",3206533],["Barel",991257],["Bhilali",753466],["Kokna/Kokni/Kukna",416787],["Varli",387481],["Pawri",311677],["Vasava",187036],["Gamti/Gavit",139118],["Chodhari",110570],["Mawchi",98486],["Garasia",76749],["Paradhi",69085],["Baori",63028],["Others (not named)",59128],["Tadavi",52347],["Dhodia",49097],["Rathi",47801]]},{"n":"BHOTIA","s":false,"mt":229954,"sp":237674,"mts":[["Bhotia",120583],["Bauti",100000],["Others (not named)",9371]]},{"n":"BHUMIJ","s":false,"mt":27506,"sp":29922,"mts":[["Others (not named)",17316],["Bhumij",10190]]},{"n":"BISHNUPURIYA","s":false,"mt":79646,"sp":81213,"mts":[["Bishnupriya Manipuri/Manipuri Bishnupriya",74069],["Others (not named)",5577]]},{"n":"CHAKHESANG","s":false,"mt":19846,"sp":20889,"mts":[["Chakhesang",19846]]},{"n":"CHAKRU/CHOKRI","s":false,"mt":91216,"sp":93856,"mts":[["Chakru/Chokri",91216]]},{"n":"CHANG","s":false,"mt":66852,"sp":68691,"mts":[["Chang",66852]]},{"n":"COORGI/KODAGU","s":false,"mt":113857,"sp":149199,"mts":[["Kodava",96918],["Coorgi/Kodagu",16939]]},{"n":"DEORI","s":false,"mt":32376,"sp":34366,"mts":[["Deori",32376]]},{"n":"DIMASA","s":false,"mt":137184,"sp":139155,"mts":[["Dimasa",133327],["Others (not named)",3857]]},{"n":"ENGLISH","s":false,"mt":259678,"sp":128539090,"mts":[["English",259678]]},{"n":"GADABA","s":false,"mt":40976,"sp":45535,"mts":[["Gadaba",40965],["Others (not named)",11]]},{"n":"GANGTE","s":false,"mt":16542,"sp":23168,"mts":[["Gangte",16542]]},{"n":"GARO","s":false,"mt":1145323,"sp":1187559,"mts":[["Garo",1125359],["Others (not named)",19964]]},{"n":"GONDI","s":false,"mt":2984453,"sp":3228919,"mts":[["Gondi",2856581],["Dorli",47701],["Others (not named)",37538],["Kalari",26769],["Maria/ Muria",15864]]},{"n":"HALABI","s":false,"mt":766297,"sp":1005474,"mts":[["Halabi",765464],["Others (not named)",833]]},{"n":"HALAM","s":false,"mt":38915,"sp":40615,"mts":[["Halam",26534],["Others (not named)",12381]]},{"n":"HMAR","s":false,"mt":98988,"sp":109416,"mts":[["Hmar",98988]]},{"n":"HO","s":false,"mt":1421418,"sp":1538535,"mts":[["Ho",1410996],["Lohara",10422]]},{"n":"JATAPU","s":false,"mt":20028,"sp":28843,"mts":[["Jatapu",19990],["Others (not named)",38]]},{"n":"JUANG","s":false,"mt":30378,"sp":32001,"mts":[["Juang",30378]]},{"n":"KABUI","s":false,"mt":122931,"sp":126889,"mts":[["Rongmei",68706],["Kabui",54220],["Others (not named)",5]]},{"n":"KARBI/MIKIR","s":false,"mt":528503,"sp":551090,"mts":[["Karbi/Mikir",528503]]},{"n":"KHANDESHI","s":false,"mt":1860236,"sp":2378206,"mts":[["Ahirani",1636465],["Dangi",150674],["Gujari",57171],["Khandeshi",10670],["Others (not named)",5256]]},{"n":"KHARIA","s":false,"mt":297614,"sp":312844,"mts":[["Kharia",293665],["Others (not named)",3949]]},{"n":"KHASI","s":false,"mt":1431344,"sp":1541730,"mts":[["Khasi",1037964],["Pnar/Synteng",319324],["War",51558],["Lyngngam",11586],["Others (not named)",10912]]},{"n":"KHEZHA","s":false,"mt":41625,"sp":42794,"mts":[["Khezha",36383],["Others (not named)",5242]]},{"n":"KHIEMNUNGAN","s":false,"mt":61983,"sp":62203,"mts":[["Khiemnungan",61968],["Others (not named)",15]]},{"n":"KHOND/KONDH","s":false,"mt":155548,"sp":174362,"mts":[["Khond/Kondh",111693],["Kuvi",43855]]},{"n":"KINNAURI","s":false,"mt":83561,"sp":84197,"mts":[["Kinnauri",83427],["Others (not named)",134]]},{"n":"KISAN","s":false,"mt":206100,"sp":223563,"mts":[["Kisan",206100]]},{"n":"KOCH","s":false,"mt":36434,"sp":37026,"mts":[["Koch",33962],["Others (not named)",2472]]},{"n":"KODA/KORA","s":false,"mt":47268,"sp":50466,"mts":[["Koda/Kora",47181],["Others (not named)",87]]},{"n":"KOLAMI","s":false,"mt":128451,"sp":137952,"mts":[["Kolami",128451]]},{"n":"KOM","s":false,"mt":15108,"sp":15660,"mts":[["Kom",15108]]},{"n":"KONDA","s":false,"mt":60699,"sp":70087,"mts":[["Kodu",32166],["Konda",24987],["Others (not named)",3546]]},{"n":"KONYAK","s":false,"mt":244477,"sp":245368,"mts":[["Konyak",244477]]},{"n":"KORKU","s":false,"mt":727133,"sp":746285,"mts":[["Korku",688053],["Muwasi",35827],["Others (not named)",3253]]},{"n":"KORWA","s":false,"mt":28453,"sp":30527,"mts":[["Koraku",16154],["Others (not named)",12299]]},{"n":"KOYA","s":false,"mt":407423,"sp":426242,"mts":[["Koya",407423]]},{"n":"KUI","s":false,"mt":941488,"sp":1025132,"mts":[["Kui",941377],["Others (not named)",111]]},{"n":"KUKI","s":false,"mt":83968,"sp":89538,"mts":[["Kuki",82049],["Others (not named)",1919]]},{"n":"KURUKH/ORAON","s":false,"mt":1988350,"sp":2114120,"mts":[["Kurukh/Oraon",1976920],["Others (not named)",11430]]},{"n":"LADAKHI","s":false,"mt":14952,"sp":19510,"mts":[["Ladakhi",14952]]},{"n":"LAHAULI","s":false,"mt":11574,"sp":11668,"mts":[["Lahauli",11162],["Others (not named)",412]]},{"n":"LAHNDA","s":false,"mt":108791,"sp":119279,"mts":[["Hindi Multani",61722],["Bahawal Puri",29253],["Others (not named)",17816]]},{"n":"LAKHER","s":false,"mt":42429,"sp":44578,"mts":[["Mara",38671],["Others (not named)",3758]]},{"n":"LALUNG","s":false,"mt":33921,"sp":35007,"mts":[["Lalung",33921]]},{"n":"LEPCHA","s":false,"mt":47331,"sp":53191,"mts":[["Lepcha",47331]]},{"n":"LIANGMEI","s":false,"mt":49811,"sp":51306,"mts":[["Liangmei",48388],["Others (not named)",1423]]},{"n":"LIMBU","s":false,"mt":40835,"sp":44047,"mts":[["Limbu",38067],["Others (not named)",2768]]},{"n":"LOTHA","s":false,"mt":179467,"sp":181097,"mts":[["Lotha",179467]]},{"n":"LUSHAI/MIZO","s":false,"mt":830846,"sp":964266,"mts":[["Lushai/Mizo",825900],["Others (not named)",4946]]},{"n":"MALTO","s":false,"mt":234991,"sp":238076,"mts":[["Pahariya",152814],["Kulehiya",75776],["Others (not named)",6401]]},{"n":"MAO","s":false,"mt":240205,"sp":241301,"mts":[["Paola",143001],["Mao",97195],["Others (not named)",9]]},{"n":"MARAM","s":false,"mt":32460,"sp":32681,"mts":[["Maram",32460]]},{"n":"MARING","s":false,"mt":25814,"sp":25917,"mts":[["Maring",25814]]},{"n":"MIRI/MISHING","s":false,"mt":629954,"sp":659310,"mts":[["Miri/Mishing",629954]]},{"n":"MISHMI","s":false,"mt":44100,"sp":44396,"mts":[["Others (not named)",28229],["Mishmi",15871]]},{"n":"MOGH","s":false,"mt":36665,"sp":37912,"mts":[["Mogh",36652],["Others (not named)",13]]},{"n":"MONPA","s":false,"mt":13703,"sp":23190,"mts":[["Monpa",13703]]},{"n":"MUNDA","s":false,"mt":505922,"sp":541040,"mts":[["Munda",464817],["Others (not named)",21237],["Kol",19868]]},{"n":"MUNDARI","s":false,"mt":1128228,"sp":1200258,"mts":[["Mundari",1128050],["Others (not named)",178]]},{"n":"NICOBARESE","s":false,"mt":29099,"sp":29289,"mts":[["Nicobarese",29099]]},{"n":"NISSI/DAFLA","s":false,"mt":406532,"sp":420115,"mts":[["Nissi/Dafla",289166],["Tagin",62897],["Apatani",44815],["Others (not named)",9654]]},{"n":"NOCTE","s":false,"mt":30839,"sp":30948,"mts":[["Nocte",29810],["Others (not named)",1029]]},{"n":"PAITE","s":false,"mt":79507,"sp":100544,"mts":[["Paite",79443],["Others (not named)",64]]},{"n":"PARJI","s":false,"mt":52349,"sp":68147,"mts":[["Dhurwa",45938],["Others (not named)",6411]]},{"n":"PAWI","s":false,"mt":28639,"sp":31157,"mts":[["Pawi",28639]]},{"n":"PHOM","s":false,"mt":54416,"sp":54772,"mts":[["Phom",54416]]},{"n":"POCHURY","s":false,"mt":21654,"sp":21945,"mts":[["Pochury",21568],["Others (not named)",86]]},{"n":"RABHA","s":false,"mt":139986,"sp":154139,"mts":[["Rabha",139985],["Others (not named)",1]]},{"n":"RAI","s":false,"mt":15644,"sp":18288,"mts":[["Rai",10427],["Others (not named)",5217]]},{"n":"RENGMA","s":false,"mt":65328,"sp":65696,"mts":[["Rengma",65328]]},{"n":"SANGTAM","s":false,"mt":76000,"sp":79876,"mts":[["Sangtam",75684],["Others (not named)",316]]},{"n":"SAVARA","s":false,"mt":409549,"sp":439684,"mts":[["Savara",409481],["Others (not named)",68]]},{"n":"SEMA","s":false,"mt":10802,"sp":12588,"mts":[["Sema",10802]]},{"n":"SHERPA","s":false,"mt":16012,"sp":17357,"mts":[["Sherpa",16012]]},{"n":"SHINA","s":false,"mt":32247,"sp":35728,"mts":[["Shina",32069],["Others (not named)",178]]},{"n":"TAMANG","s":false,"mt":20154,"sp":23184,"mts":[["Tamang",20154]]},{"n":"TANGKHUL","s":false,"mt":187276,"sp":188538,"mts":[["Tangkhul",187263],["Others (not named)",13]]},{"n":"TANGSA","s":false,"mt":38624,"sp":38967,"mts":[["Others (not named)",28390],["Tutcha Tangsa",10234]]},{"n":"THADO","s":false,"mt":229340,"sp":246969,"mts":[["Thado",227114],["Others (not named)",2226]]},{"n":"TIBETAN","s":false,"mt":182685,"sp":194781,"mts":[["Purkhi",93500],["Tibetan",83779],["Others (not named)",5406]]},{"n":"TRIPURI","s":false,"mt":1011294,"sp":1035484,"mts":[["Kokbarak",917900],["Reang",58539],["Tripuri",33138],["Others (not named)",1717]]},{"n":"TULU","s":false,"mt":1846427,"sp":2623502,"mts":[["Tulu",1841963],["Others (not named)",4464]]},{"n":"VAIPHEI","s":false,"mt":42748,"sp":52888,"mts":[["Vaiphei",42748]]},{"n":"WANCHO","s":false,"mt":59154,"sp":59670,"mts":[["Wancho",59154]]},{"n":"YIMCHUNGRE","s":false,"mt":83259,"sp":88326,"mts":[["Yimchungre",56538],["Chirr",12300],["Tikhir",11071],["Others (not named)",3350]]},{"n":"ZELIANG","s":false,"mt":63529,"sp":64094,"mts":[["Zeliang",63529]]},{"n":"ZEMI","s":false,"mt":50925,"sp":51624,"mts":[["Zemi",50923],["Others (not named)",2]]},{"n":"ZOU","s":false,"mt":26545,"sp":37370,"mts":[["Zou",26545]]},{"n":"OTHERS","s":false,"mt":1875542,"sp":1875542,"mts":[]}];
+(function(){
+  const DATA = BILINGUAL_DATA;
+  const S = 720, P = 0.5;                       // svg size, compression power across languages
+  const C = { red:"#E65855", redSoft:"#F4B3B1", redTint:"#FCEDEC", lime:"#C5EA4B", limeSoft:"#E6F5B4", limeTint:"#F5FBE3",
+              grey:"#B0B7BD", greyTint:"#F0F1F2", ink:"#111827", muted:"#6b7280" };
+  const title = s => s.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
+  const fmt = n => n >= 1e7 ? (n/1e7).toFixed(n >= 1e8 ? 1 : 2).replace(/\.?0+$/,"") + " crore"
+                : n >= 1e5 ? (n/1e5).toFixed(1).replace(/\.0$/,"") + " lakh" : Math.round(n).toLocaleString("en-IN");
+  const pct = v => (v > 0 && v < .01) ? "<1%" : (v > .99 && v < 1) ? ">99%" : Math.round(v*100) + "%";
+
+  // ---------- hierarchy: groups > languages > mother tongues (+ a "learned" slice)
+  const langNode = d => ({ kind:"lang", id:d.n, d,
+    children: (d.mts.length ? d.mts : [[d.n === "OTHERS" ? "Others" : title(d.n), d.mt]])
+      .map(([n, v], i) => ({ kind: n.startsWith("Others") ? "unnamed" : "mt", id: d.n + "|" + i, name: n, raw: v, lang: d }))
+      .concat(d.n === "OTHERS" ? [] : [{ kind:"learned", id:d.n + "|learned", name:"Learned as a 2nd or 3rd language", raw: d.sp - d.mt, lang: d }]) });
+  const tree = { kind:"root", id:"root", children: [
+    { kind:"group", id:"Scheduled", name:"Scheduled languages", children: DATA.filter(d => d.s).map(langNode) },
+    { kind:"group", id:"Non", name:"Non-Scheduled languages", children: DATA.filter(d => !d.s && d.n !== "OTHERS").map(langNode) },
+    { kind:"group", id:"Oth", name:"“Others”", children: [langNode(DATA.find(d => d.n === "OTHERS"))] } ] };
+
+  // leaf value per mode: language total compressed, then split exactly inside it
+  function layout(mode){
+    const leafVal = x => {
+      const d = x.lang, tot = mode === "sp" ? d.sp : d.mt;
+      if (x.kind === "learned" && mode !== "sp") return 0;
+      return Math.pow(tot, P) * x.raw / tot;
+    };
+    const root = d3.hierarchy(tree).sum(x => x.children ? 0 : leafVal(x)).sort((a,b) => b.value - a.value);
+    d3.pack().size([S, S]).padding(n => n.depth === 0 ? 14 : n.depth === 1 ? 5 : 1.2)(root);
+    return root;
+  }
+
+  const L = { mt: layout("mt"), sp: layout("sp") };
+  const pos = mode => new Map(L[mode].descendants().map(n => [n.data.id, { x:n.x, y:n.y, r:n.r }]));
+  const P_ = { mt: pos("mt"), sp: pos("sp") };
+  let mode = "mt", focusId = "root";
+  const nodes = L.mt.descendants();                       // structure is identical in both layouts
+  const byId = new Map(nodes.map(n => [n.data.id, n]));
+
+  const svg = d3.select("#stage").append("svg").attr("viewBox", `0 0 ${S} ${S}`)
+    .attr("role", "img").attr("aria-label", "Circle pack of India's languages and their mother tongues");
+  const g = svg.append("g");
+
+  const fillOf = n => {
+    const x = n.data, d = x.d || x.lang;
+    if (x.kind === "group") return "none";
+    if (x.kind === "lang") return d.n === "OTHERS" ? C.greyTint : d.s ? C.redTint : C.limeTint;
+    if (x.kind === "unnamed") return C.grey;
+    if (x.kind === "learned") return d.s ? C.redSoft : C.limeSoft;
+    return d.s ? C.red : C.lime;
+  };
+  const circles = g.selectAll("circle").data(nodes.filter(n => n.depth > 0)).join("circle")
+    .attr("fill", fillOf)
+    .attr("stroke", n => n.data.kind === "group" ? "#c9ccd0" : n.data.kind === "lang" ? (n.data.d.n === "OTHERS" ? C.grey : n.data.d.s ? C.red : "#a4cc26") : "#fff")
+    .attr("stroke-width", n => n.data.kind === "group" ? 1 : n.data.kind === "lang" ? .8 : .4)
+    .attr("stroke-dasharray", n => n.data.kind === "group" ? "3 4" : null)
+    .style("cursor", n => n.data.kind === "group" ? "default" : "pointer")
+    .on("mouseenter", (e, n) => info(n))
+    .on("mouseleave", () => info(byId.get(focusId)))
+    .on("click", (e, n) => { e.stopPropagation(); const t = n.data.kind === "lang" ? n : n.data.kind === "group" ? null : n.parent;
+      if (t) zoomTo(t.data.id === focusId ? "root" : t.data.id); else info(n); });
+  svg.on("click", () => zoomTo("root"));
+
+  const labels = g.selectAll("text").data(nodes.filter(n => n.depth > 0)).join("text")
+    .attr("text-anchor", "middle").attr("dominant-baseline", "central")
+    .attr("fill", n => n.data.kind === "group" ? C.muted : C.ink)
+    .attr("font-weight", n => n.data.kind === "mt" || n.data.kind === "unnamed" ? 500 : 650)
+    .attr("paint-order", "stroke").attr("stroke", "rgba(255,255,255,.85)").attr("stroke-width", 3)
+    .text(n => n.data.kind === "group" ? n.data.name : n.data.kind === "lang" ? (n.data.d.n === "OTHERS" ? "“Others”" : title(n.data.d.n))
+                : n.data.kind === "learned" ? "learned later" : n.data.kind === "unnamed" ? "not named" : n.data.name);
+
+  // ---------- drawing for a given position map + view
+  let cur = { pos: P_.mt, view: viewOf("root", P_.mt) };
+  function viewOf(id, pm){
+    if (id === "root") {                                // frame the three groups, not the empty outer circle
+      const gs = ["Scheduled","Non","Oth"].map(k => pm.get(k));
+      const x0 = d3.min(gs, p => p.x - p.r), x1 = d3.max(gs, p => p.x + p.r), y0 = d3.min(gs, p => p.y - p.r), y1 = d3.max(gs, p => p.y + p.r);
+      const top = y0 - 34;                              // room for the group labels above the circles
+      return [(x0 + x1) / 2, (top + y1) / 2, Math.max(x1 - x0, y1 - top) * 1.04];
+    }
+    const p = pm.get(id); return [p.x, p.y, p.r * 2.15];
+  }
+  function draw(pm, view){
+    const k = S / view[2], tx = p => (p.x - view[0]) * k + S/2, ty = p => (p.y - view[1]) * k + S/2;
+    const focus = byId.get(focusId), f = Math.min(1.8, S / (svg.node().clientWidth || S));   // keep labels readable on phones
+    circles.attr("cx", n => tx(pm.get(n.data.id))).attr("cy", n => ty(pm.get(n.data.id))).attr("r", n => pm.get(n.data.id).r * k);
+    labels.each(function(n){
+      const p = pm.get(n.data.id), r = p.r * k, x = n.data;
+      let show = false, size = 11, y = ty(p);
+      if (x.kind === "group") { show = focus.depth === 0; size = 13; y = ty(p) - r - 12; }
+      else if (x.kind === "lang") { show = (focus.depth === 0 || focus.depth === 1) && r > 15; size = Math.max(9, Math.min(17, r / 3.2)); if (x.d.n === "OTHERS") show = false; }
+      else { show = focus.data.id === x.lang.n && r > 16; size = Math.max(9, Math.min(14, r / 3.6)); }
+      size *= f;
+      const txt = this.textContent;
+      if (show && txt.length * size * .55 > r * 2.1 && x.kind !== "group") show = false;
+      d3.select(this).attr("x", tx(p)).attr("y", y).attr("font-size", size).attr("opacity", show ? 1 : 0);
+    });
+  }
+
+  function animate(toPos, toView, ms = 750){
+    svg.interrupt();                                   // cur already holds wherever the last animation stopped
+    const from = cur.pos, iz = d3.interpolateZoom(cur.view, toView);
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    svg.transition().duration(calm ? 0 : ms).ease(d3.easeCubicInOut)
+      .tween("draw", () => t => {
+        const mix = new Map();
+        for (const [id, a] of from) { const b = toPos.get(id); mix.set(id, { x:a.x + (b.x-a.x)*t, y:a.y + (b.y-a.y)*t, r:a.r + (b.r-a.r)*t }); }
+        cur = { pos: mix, view: iz(t) };
+        draw(cur.pos, cur.view);
+      })
+      .on("end", () => { cur = { pos: toPos, view: toView }; draw(toPos, toView); });
+  }
+  function zoomTo(id){
+    focusId = id;
+    document.getElementById("crumb").style.display = id === "root" ? "none" : "block";
+    animate(P_[mode], viewOf(id, P_[mode]));
+    info(byId.get(id));
+  }
+
+  // ---------- info panel
+  function info(n){
+    const el = document.getElementById("panel"), x = n.data;
+    if (x.kind === "root" || x.kind === "group") {
+      const total = d3.sum(DATA, d => d.mt);
+      el.innerHTML = `<h3>${x.kind === "root" ? "121 languages, 270 named mother tongues" : x.name}</h3>
+        <p class="facts" style="margin-top:12px">Every circle is a language. The dots inside it are the mother tongues the Census
+          grouped under it; grey dots are mother tongues it counted there but did not name.</p>
+        <p class="facts">The grey circle on its own is <b>“Others”</b>: ${fmt(DATA.find(d=>d.n==="OTHERS").mt)} people whose mother
+          tongue fits under no language at all.</p>
+        <p class="hint">Hover to read a circle, tap one to zoom in.</p>`;
+      return;
+    }
+    const d = x.d || x.lang;
+    if (d.n === "OTHERS") {
+      el.innerHTML = `<h3>“Others”</h3><span class="tag" style="background:#E3E6E8;color:#333">Not grouped under any language</span>
+        <p class="facts"><b>${fmt(d.mt)}</b> people reported a mother tongue that the Census placed here: mother tongues
+          spoken by fewer than 10,000 people each, and <b>1,474</b> names it could not classify.</p>
+        <p class="facts">They are counted, but not named in the tables. Second and third languages are not recorded for them.</p>`;
+      return;
+    }
+    const tag = `<span class="tag" style="background:${d.s ? C.red : C.lime};color:${d.s ? "#fff" : "#171617"}">${d.s ? "Scheduled" : "Non-Scheduled"}</span>`;
+    const named = d.mts.filter(m => !m[0].startsWith("Others")).length, extra = d.sp - d.mt;
+    const split = `<div class="split" title="Mother tongue vs learned"><span style="width:${d.mt/d.sp*100}%;background:${d.s?C.red:C.lime}"></span><span style="width:${extra/d.sp*100}%;background:${d.s?C.redSoft:C.limeSoft}"></span></div>`;
+    let body = `<p class="facts"><b>${fmt(d.sp)}</b> people speak it. For <b>${fmt(d.mt)}</b> it is a mother tongue; for
+      <b>${fmt(extra)}</b> (${pct(extra/d.sp)}) it is a second or third language.</p>${split}
+      <p class="facts">${named <= 1 && d.mts.length <= 1 ? "The Census counts it as a single mother tongue." :
+        `It groups <b>${named}</b> named mother tongue${named === 1 ? "" : "s"}${d.mts.some(m => m[0].startsWith("Others")) ? ", plus some it did not name" : ""}.`}</p>`;
+    if (x.kind === "mt" || x.kind === "unnamed" || x.kind === "learned") {
+      const what = x.kind === "learned" ? `<b>${fmt(x.raw)}</b> people learned ${title(d.n)} as a second or third language.`
+        : x.kind === "unnamed" ? `<b>${fmt(x.raw)}</b> people have a mother tongue grouped under ${title(d.n)} that the Census did not name.`
+        : `<b>${fmt(x.raw)}</b> people named <b>${x.name}</b> as their mother tongue (${pct(x.raw/d.mt)} of ${title(d.n)}’s mother-tongue speakers).`;
+      el.innerHTML = `<h3>${x.kind === "learned" ? "Learned later" : x.kind === "unnamed" ? "Not named" : x.name}</h3>
+        <span class="tag" style="background:#f1f1ee;color:#333">grouped under ${title(d.n)}</span><p class="facts">${what}</p>`;
+      return;
+    }
+    el.innerHTML = `<h3>${title(d.n)}</h3>${tag}${body}<p class="hint">${focusId === d.n ? "Tap again or use Back to zoom out." : "Tap to zoom in."}</p>`;
+  }
+
+  document.getElementById("crumb").addEventListener("click", e => { e.stopPropagation(); zoomTo("root"); });
+  document.querySelectorAll("#bilingual .seg button").forEach(btn => btn.addEventListener("click", () => {
+    if (btn.dataset.v === mode) return;
+    mode = btn.dataset.v;
+    document.querySelectorAll("#bilingual .seg button").forEach(b => b.classList.toggle("on", b === btn));
+    document.getElementById("lg-learned").style.display = mode === "sp" ? "" : "none";
+    animate(P_[mode], viewOf(focusId, P_[mode]), 1100);
+  }));
+
+  draw(cur.pos, cur.view);
+  info(byId.get("root"));
+  window.addEventListener("resize", () => draw(cur.pos, cur.view));
+})();
+</script>
+  <!-- ===== end bilingual section ===== -->
 
   <div class="communication-intro"
     style="max-width:700px;margin:0 auto 80px;padding:0 56px;color:#333;font-size:17px;line-height:1.7;">
